@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker — Jan–Mar 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── THEME VARIABLES ─────────────────────────────────────────── */
+:root {
+  --bg: #0f1117; --bg2: #1e293b; --bg3: #263348;
+  --border: #334155; --text: #e2e8f0; --muted: #64748b;
+  --sub: #94a3b8; --head: #f8fafc;
+  --accent: #6366f1; --accent2: #8b5cf6; --accent3: #a78bfa;
+  --green: #10b981; --red: #ef4444; --yellow: #f59e0b; --cyan: #06b6d4;
+  --grid-c: #1e293b; --card-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+[data-theme="light"] {
+  --bg: #f1f5f9; --bg2: #ffffff; --bg3: #f8fafc;
+  --border: #e2e8f0; --text: #1e293b; --muted: #94a3b8;
+  --sub: #64748b; --head: #0f172a;
+  --grid-c: #e2e8f0; --card-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+/* ── RESET ───────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .2s,color .2s}
+
+/* ── HEADER ──────────────────────────────────────────────────── */
+header{background:var(--bg2);padding:20px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:100}
+.header-left h1{font-size:1.4rem;font-weight:700;color:var(--head)}
+.header-left p{font-size:0.8rem;color:var(--muted);margin-top:3px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.icon-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--sub);cursor:pointer;font-size:0.8rem;display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── NAV TABS ────────────────────────────────────────────────── */
+.nav{display:flex;gap:0;padding:0 28px;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-tab{padding:12px 20px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:0.83rem;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── FILTERS ─────────────────────────────────────────────────── */
+.filters{display:flex;gap:8px;padding:16px 28px;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--border);align-items:center}
+.filter-btn{padding:6px 16px;border-radius:20px;border:1px solid var(--border);background:var(--bg2);color:var(--sub);cursor:pointer;font-size:0.8rem;transition:all .2s}
+.filter-btn:hover{border-color:var(--accent);color:var(--accent)}
+.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter-label{font-size:0.78rem;color:var(--muted);margin-right:4px}
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+.page{display:none;padding:20px 28px;flex-direction:column;gap:20px}
+.page.active{display:flex}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g1{grid-template-columns:1fr}
+
+/* ── CARDS ───────────────────────────────────────────────────── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--card-shadow)}
+.card-title{font-size:0.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.card-title .export-chart{font-size:0.68rem;color:var(--muted);cursor:pointer;padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:transparent;transition:all .2s}
+.card-title .export-chart:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ── KPI ─────────────────────────────────────────────────────── */
+.kpi-val{font-size:1.8rem;font-weight:700;color:var(--head);line-height:1}
+.kpi-sub{font-size:0.75rem;color:var(--muted);margin-top:5px}
+.kpi-badge{display:inline-block;font-size:0.7rem;padding:2px 8px;border-radius:10px;margin-top:6px;font-weight:600}
+.badge-up{background:#fef2f2;color:#dc2626}
+.badge-dn{background:#f0fdf4;color:#16a34a}
+.badge-warn{background:#fefce8;color:#ca8a04}
+
+/* ── PROGRESS BAR ────────────────────────────────────────────── */
+.prog-wrap{margin-top:10px}
+.prog-label{display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-bottom:5px}
+.prog-bar{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .4s}
+.prog-ok{background:var(--green)}
+.prog-warn{background:var(--yellow)}
+.prog-over{background:var(--red)}
+
+/* ── BUDGET INPUTS ───────────────────────────────────────────── */
+.budget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:4px}
+.budget-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px}
+.budget-item label{font-size:0.72rem;color:var(--muted);display:block;margin-bottom:6px}
+.budget-item input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-size:0.82rem}
+.budget-item input:focus{outline:none;border-color:var(--accent)}
+.budget-exceeded{border-color:var(--red)!important}
+.budget-warn{border-color:var(--yellow)!important}
+
+/* ── TABLES ──────────────────────────────────────────────────── */
+.tbl-controls{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.search-input{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.82rem;flex:1;min-width:140px}
+.search-input:focus{outline:none;border-color:var(--accent)}
+.table-wrap{overflow-x:auto;max-height:420px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:0.81rem}
+th{text-align:left;padding:9px 12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);font-size:0.72rem;text-transform:uppercase;letter-spacing:.05em;background:var(--bg2);position:sticky;top:0;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--text)}
+th .sort-icon{margin-left:4px;opacity:.5}
+td{padding:8px 12px;border-bottom:1px solid var(--bg3);color:var(--sub)}
+tr:hover td{background:var(--bg3)}
+.amount{font-weight:600;color:var(--head);font-variant-numeric:tabular-nums}
+.cat-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:600;white-space:nowrap}
+
+/* ── HEATMAP ─────────────────────────────────────────────────── */
+.heatmap-wrap{overflow-x:auto}
+.heatmap{display:flex;gap:3px;padding:4px 0}
+.hm-col{display:flex;flex-direction:column;gap:3px}
+.hm-cell{width:14px;height:14px;border-radius:2px;cursor:pointer;transition:transform .1s}
+.hm-cell:hover{transform:scale(1.4);z-index:10}
+.hm-month-labels{display:flex;gap:3px;margin-bottom:4px}
+.hm-month-label{font-size:0.65rem;color:var(--muted)}
+.hm-day-labels{display:flex;flex-direction:column;gap:3px;margin-right:4px;padding-top:1px}
+.hm-day-label{font-size:0.6rem;color:var(--muted);height:14px;display:flex;align-items:center}
+.hm-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:0.72rem;color:var(--muted)}
+.hm-legend-cells{display:flex;gap:3px}
+
+/* ── TOOLTIP / MODAL ─────────────────────────────────────────── */
+.tooltip-popup{position:fixed;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;min-width:220px;max-width:300px;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;display:none}
+.tooltip-popup.visible{display:block}
+.tooltip-date{font-size:0.8rem;font-weight:700;color:var(--head);margin-bottom:8px}
+.tooltip-row{display:flex;justify-content:space-between;gap:16px;font-size:0.75rem;padding:2px 0;color:var(--sub)}
+.tooltip-total{display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;color:var(--head);border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
+
+/* ── INSIGHTS ────────────────────────────────────────────────── */
+.insight-list{display:flex;flex-direction:column;gap:8px}
+.insight-item{display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border-radius:8px;padding:12px;border-left:3px solid var(--accent)}
+.insight-item.warn{border-left-color:var(--yellow)}
+.insight-item.alert{border-left-color:var(--red)}
+.insight-item.good{border-left-color:var(--green)}
+.insight-icon{font-size:1.1rem;line-height:1}
+.insight-text{font-size:0.8rem;color:var(--sub);line-height:1.5}
+.insight-text strong{color:var(--text)}
+
+/* ── LEGEND ──────────────────────────────────────────────────── */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:0.76rem;color:var(--sub);cursor:pointer}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+/* ── CHART EXPORT BTN ────────────────────────────────────────── */
+.chart-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.chart-actions button{font-size:0.7rem;padding:3px 10px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.chart-actions button:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ── SECTION DIVIDER ─────────────────────────────────────────── */
+.section-title{font-size:0.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:4px 0 8px}
+
+/* ── PRINT ───────────────────────────────────────────────────── */
+@media print{
+  header .header-actions,.nav,.filters,.icon-btn,.export-chart,.chart-actions,button{display:none!important}
+  .page{display:flex!important}
+  body{background:#fff;color:#000}
+  .card{break-inside:avoid;border:1px solid #ccc}
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media(max-width:900px){
+  .g4{grid-template-columns:repeat(2,1fr)}
+  .g3,.g2{grid-template-columns:1fr}
+  .page{padding:14px}
+  header{padding:14px 16px}
+  .nav{padding:0 12px}
+  .filters{padding:10px 14px}
+}
+@media(max-width:480px){
+  .g4{grid-template-columns:1fr 1fr}
+  .kpi-val{font-size:1.4rem}
+  .header-left h1{font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+
+<!-- TOOLTIP -->
+<div class="tooltip-popup" id="dayTooltip"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <h1>Expense Tracker</h1>
+    <p>Jan 2026 – Mar 2026 &nbsp;·&nbsp; Personal Spending Dashboard</p>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="icon-btn" onclick="window.print()">🖨 Print</button>
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☀ Light Mode</button>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="nav">
+  <button class="nav-tab active" onclick="switchTab('overview',this)">Overview</button>
+  <button class="nav-tab" onclick="switchTab('trends',this)">Trends</button>
+  <button class="nav-tab" onclick="switchTab('food',this)">Food Breakdown</button>
+  <button class="nav-tab" onclick="switchTab('budget',this)">Budget & Goals</button>
+  <button class="nav-tab" onclick="switchTab('transactions',this)">Transactions</button>
+  <button class="nav-tab" onclick="switchTab('insights',this)">Insights</button>
+</nav>
+
+<!-- MONTH FILTERS -->
+<div class="filters">
+  <span class="filter-label">Month:</span>
+  <button class="filter-btn active" onclick="setMonth('all',this)">All</button>
+  <button class="filter-btn" onclick="setMonth('Jan',this)">January</button>
+  <button class="filter-btn" onclick="setMonth('Feb',this)">February</button>
+  <button class="filter-btn" onclick="setMonth('Mar',this)">March</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ PAGE: OVERVIEW -->
+<div id="page-overview" class="page active">
+
+  <!-- KPIs -->
+  <div class="grid g4">
+    <div class="card">
+      <div class="card-title">Total Spent</div>
+      <div class="kpi-val" id="kpi-total">—</div>
+      <div class="kpi-sub" id="kpi-period">Jan – Mar 2026</div>
+      <div id="kpi-mom"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly Average</div>
+      <div class="kpi-val" id="kpi-avg">—</div>
+      <div class="kpi-sub">per month</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Highest Single Day</div>
+      <div class="kpi-val" id="kpi-max">—</div>
+      <div class="kpi-sub" id="kpi-max-sub">—</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Category</div>
+      <div class="kpi-val" id="kpi-cat" style="font-size:1.1rem;padding-top:4px">—</div>
+      <div class="kpi-sub" id="kpi-cat-sub">—</div>
+    </div>
+  </div>
+
+  <!-- Monthly bar + Donut -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-title">Monthly Spending <button class="export-chart" onclick="downloadChart('monthlyBar','monthly-spend')">PNG</button></div>
+      <canvas id="monthlyBar"></canvas>
+      <div class="chart-actions"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Category Breakdown <button class="export-chart" onclick="downloadChart('categoryDonut','category-breakdown')">PNG</button></div>
+      <div style="max-width:300px;margin:auto"><canvas id="categoryDonut"></canvas></div>
+      <div class="legend" id="donut-legend"></div>
+    </div>
+  </div>
+
+  <!-- Recurring vs One-time -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-title">Recurring vs One-Time <button class="export-chart" onclick="downloadChart('recurringPie','recurring-vs-onetime')">PNG</button></div>
+      <div style="max-width:280px;margin:auto"><canvas id="recurringPie"></canvas></div>
+      <div class="legend" id="recurring-legend"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Day-of-Week Spending <button class="export-chart" onclick="downloadChart('dowBar','day-of-week')">PNG</button></div>
+      <canvas id="dowBar"></canvas>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="card">
+    <div class="card-title">Spend Heatmap Calendar</div>
+    <div class="heatmap-wrap">
+      <div id="heatmap-container"></div>
+    </div>
+    <div class="hm-legend">
+      Less <div class="hm-legend-cells" id="hm-legend-cells"></div> More
+    </div>
+  </div>
+
+  <!-- Top days + Category totals -->
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-title">Top 10 Highest Spend Days</div>
+      <div class="table-wrap">
+        <table id="top-days-table">
+          <thead><tr><th>Date</th><th>Amount</th><th>Top Items</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Category Totals <button class="export-chart" onclick="downloadChart('catHbar','category-totals')">PNG</button></div>
+      <canvas id="catHbar"></canvas>
+    </div>
+  </div>
+
+  <!-- Top vendors -->
+  <div class="card">
+    <div class="card-title">Top Vendors by Total Spend</div>
+    <div class="table-wrap">
+      <table id="vendors-table">
+        <thead><tr><th>Vendor</th><th>Visits</th><th>Total Spent</th><th>Avg per Visit</th><th>Category</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /overview -->
+
+<!-- ═══════════════════════════════════════════════════ PAGE: TRENDS -->
+<div id="page-trends" class="page">
+
+  <!-- Daily + rolling avg -->
+  <div class="card">
+    <div class="card-title">Daily Spend + 7-Day Rolling Average <button class="export-chart" onclick="downloadChart('dailyLine','daily-trend')">PNG</button></div>
+    <canvas id="dailyLine"></canvas>
+  </div>
+
+  <!-- Cumulative -->
+  <div class="card">
+    <div class="card-title">Cumulative Monthly Spend <button class="export-chart" onclick="downloadChart('cumulLine','cumulative-spend')">PNG</button></div>
+    <canvas id="cumulLine"></canvas>
+  </div>
+
+  <!-- Category by month stacked -->
+  <div class="card">
+    <div class="card-title">Category Spend by Month <button class="export-chart" onclick="downloadChart('catBar','category-by-month')">PNG</button></div>
+    <canvas id="catBar"></canvas>
+  </div>
+
+</div><!-- /trends -->
+
+<!-- ═══════════════════════════════════════════════════ PAGE: FOOD -->
+<div id="page-food" class="page">
+
+  <div class="grid g3">
+    <div class="card">
+      <div class="card-title">Delivery (Swiggy)</div>
+      <div class="kpi-val" id="food-delivery">—</div>
+      <div class="kpi-sub" id="food-delivery-pct">—</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Restaurants & Cafes</div>
+      <div class="kpi-val" id="food-restaurant">—</div>
+      <div class="kpi-sub" id="food-restaurant-pct">—</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Groceries & Raw</div>
+      <div class="kpi-val" id="food-grocery">—</div>
+      <div class="kpi-sub" id="food-grocery-pct">—</div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-title">Food Sub-Category Donut <button class="export-chart" onclick="downloadChart('foodDonut','food-breakdown')">PNG</button></div>
+      <div style="max-width:300px;margin:auto"><canvas id="foodDonut"></canvas></div>
+      <div class="legend" id="food-legend"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Food Spend by Month <button class="export-chart" onclick="downloadChart('foodMonthBar','food-by-month')">PNG</button></div>
+      <canvas id="foodMonthBar"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Food Transactions</div>
+    <div class="tbl-controls">
+      <input class="search-input" id="food-search" placeholder="Search food items…" oninput="renderFoodTable()">
+    </div>
+    <div class="table-wrap">
+      <table id="food-table">
+        <thead><tr><th onclick="sortFoodTable('date')">Date <span class="sort-icon">↕</span></th><th onclick="sortFoodTable('desc')">Item <span class="sort-icon">↕</span></th><th onclick="sortFoodTable('sub')">Sub-Type <span class="sort-icon">↕</span></th><th onclick="sortFoodTable('amt')">Amount <span class="sort-icon">↕</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /food -->
+
+<!-- ═══════════════════════════════════════════════════ PAGE: BUDGET -->
+<div id="page-budget" class="page">
+
+  <div class="card">
+    <div class="card-title">Income & Monthly Budget</div>
+    <div class="budget-grid">
+      <div class="budget-item">
+        <label>Monthly Income (₹)</label>
+        <input type="number" id="income-input" placeholder="e.g. 80000" oninput="renderBudget()">
+      </div>
+      <div class="budget-item">
+        <label>Monthly Budget (₹)</label>
+        <input type="number" id="budget-input" placeholder="e.g. 40000" oninput="renderBudget()">
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" id="budget-kpis">
+    <div class="card">
+      <div class="card-title">Budget Used</div>
+      <div class="kpi-val" id="bkpi-used">—</div>
+      <div class="kpi-sub" id="bkpi-used-sub">set budget above</div>
+      <div class="prog-wrap" id="bkpi-prog"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Burn Rate</div>
+      <div class="kpi-val" id="bkpi-burn">—</div>
+      <div class="kpi-sub" id="bkpi-burn-sub">projected monthly spend</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Savings Rate</div>
+      <div class="kpi-val" id="bkpi-save">—</div>
+      <div class="kpi-sub" id="bkpi-save-sub">set income above</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Category Budgets</div>
+    <div class="budget-grid" id="cat-budgets"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Category Budget vs Actual</div>
+    <div id="cat-budget-bars"></div>
+  </div>
+
+</div><!-- /budget -->
+
+<!-- ═══════════════════════════════════════════════════ PAGE: TRANSACTIONS -->
+<div id="page-transactions" class="page">
+
+  <div class="card">
+    <div class="tbl-controls">
+      <input class="search-input" id="txn-search" placeholder="Search transactions…" oninput="renderTxnTable()">
+      <div id="txn-cat-filters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+    <div class="table-wrap">
+      <table id="txn-table">
+        <thead>
+          <tr>
+            <th onclick="sortTxn('date')">Date <span class="sort-icon">↕</span></th>
+            <th onclick="sortTxn('desc')">Description <span class="sort-icon">↕</span></th>
+            <th onclick="sortTxn('cat')">Category <span class="sort-icon">↕</span></th>
+            <th onclick="sortTxn('amt')">Amount <span class="sort-icon">↕</span></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:8px" id="txn-count"></div>
+  </div>
+
+</div><!-- /transactions -->
+
+<!-- ═══════════════════════════════════════════════════ PAGE: INSIGHTS -->
+<div id="page-insights" class="page">
+
+  <div class="card">
+    <div class="card-title">Auto-Generated Insights</div>
+    <div class="insight-list" id="insights-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Unusual Spend Alerts (days &gt; 2× daily avg)</div>
+    <div class="table-wrap">
+      <table id="alerts-table">
+        <thead><tr><th>Date</th><th>Amount</th><th>vs Daily Avg</th><th>Top Items</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recurring Items Tracker</div>
+    <div class="table-wrap">
+      <table id="recurring-table">
+        <thead><tr><th>Item</th><th>Frequency</th><th>Approx Amount</th><th>Type</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /insights -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+// RAW DATA
+// ─────────────────────────────────────────────────────────────────
+const rawData = [
+  {date:'2026-01-19',items:[{d:'Swiggy Instamart',a:336},{d:'Surf',a:40},{d:'Water',a:30},{d:'Pure O Natural',a:406},{d:'Pizza',a:259},{d:'Biryani',a:320},{d:'Bisleri can',a:30}]},
+  {date:'2026-01-20',items:[{d:'Pure O Natural',a:264},{d:'Wheat bread',a:90}]},
+  {date:'2026-01-21',items:[{d:'Park',a:50},{d:'Pure O Natural',a:436},{d:'Petrol',a:430}]},
+  {date:'2026-01-22',items:[{d:'Pure O Natural',a:1125},{d:'Water',a:28},{d:'Movie',a:241}]},
+  {date:'2026-01-23',items:[{d:'Park',a:100},{d:'Movie',a:600}]},
+  {date:'2026-01-24',items:[{d:'Park',a:50},{d:'Amazon CC',a:749},{d:'Shopping',a:2300},{d:'Shopping',a:850},{d:'Shopping',a:300},{d:'Shopping',a:600},{d:'Shopping',a:1300},{d:'Shopping',a:3300},{d:'Shopping',a:5500}]},
+  {date:'2026-01-25',items:[{d:'Park',a:50},{d:'Chicken',a:230},{d:'Shopping',a:1554},{d:'Chat mixture',a:70},{d:'Pulav KPHB',a:1400},{d:'Misc',a:100},{d:'Misc',a:160}]},
+  {date:'2026-01-26',items:[{d:'Park',a:50},{d:'Milk',a:33},{d:'Petrol',a:400},{d:'Biryani',a:400},{d:'Shawarma',a:458},{d:'Pizza',a:308}]},
+  {date:'2026-01-27',items:[{d:'Breakfast',a:220},{d:'Secret Santa',a:533},{d:'Shivaratri',a:3000},{d:'Mattresses',a:3900}]},
+  {date:'2026-01-28',items:[{d:'Park',a:50},{d:'Pure O Natural',a:216},{d:'Water can',a:190},{d:'Curd',a:20},{d:'Tip',a:50},{d:'Shah gouse organic creamery',a:626}]},
+  {date:'2026-01-29',items:[{d:'Pure O Natural',a:42},{d:'Swiggy Instamart',a:1613},{d:'Saarvi',a:320},{d:'Cash',a:500}]},
+  {date:'2026-01-30',items:[{d:'Biryani',a:400},{d:'Ice cream',a:450}]},
+  {date:'2026-01-31',items:[{d:'Park',a:200},{d:'Pure O Natural',a:243},{d:'Pure O Natural',a:1225}]},
+  {date:'2026-02-01',items:[{d:'Park',a:150},{d:'Paneer',a:120},{d:'Petrol',a:1812},{d:'Tandoori spice',a:50},{d:'Mutton',a:900},{d:'Onions',a:12},{d:'Ice cream',a:450},{d:'Zudio slippers',a:400}]},
+  {date:'2026-02-02',items:[{d:'Swiggy Instamart',a:371},{d:'Paneer',a:340}]},
+  {date:'2026-02-03',items:[{d:'Park',a:50},{d:'Pure O Natural',a:250}]},
+  {date:'2026-02-04',items:[{d:'Park',a:100},{d:'Swiggy Instamart',a:508},{d:'Internet',a:206},{d:'Pulav KPHB',a:390},{d:'Mixture Godavari',a:70}]},
+  {date:'2026-02-05',items:[{d:'Park',a:100},{d:'Swiggy Instamart',a:635}]},
+  {date:'2026-02-06',items:[{d:'Swiggy One subscription',a:35},{d:'OpenAI',a:2000},{d:'Pulav KPHB',a:460},{d:'Ice cream',a:762}]},
+  {date:'2026-02-07',items:[{d:'Panchakattu',a:310},{d:'Numaish exhibition',a:1520}]},
+  {date:'2026-02-08',items:[{d:'Park',a:200},{d:'Jackfruit',a:70},{d:'Movie',a:1000},{d:'Give away',a:650},{d:'Smart',a:608}]},
+  {date:'2026-02-09',items:[{d:'Swiggy Instamart',a:441},{d:'Cast iron tawa',a:832},{d:'Dark chocolate',a:130}]},
+  {date:'2026-02-10',items:[{d:'Swiggy Instamart',a:408}]},
+  {date:'2026-02-11',items:[{d:'Swiggy Instamart',a:496},{d:'Misc',a:120}]},
+  {date:'2026-02-12',items:[{d:'Misc',a:10},{d:'Rack sack',a:5999}]},
+  {date:'2026-02-13',items:[{d:'Petrol',a:929},{d:'Tea',a:55},{d:'Recharge',a:3599}]},
+  {date:'2026-02-14',items:[{d:'Petrol',a:500},{d:'Swiggy Instamart',a:240},{d:'Bakery',a:335},{d:'Misc',a:90},{d:'Orion',a:60}]},
+  {date:'2026-02-15',items:[{d:'Petrol',a:3626},{d:'Diapers',a:187},{d:'Bakery',a:150},{d:'Orion',a:310}]},
+  {date:'2026-02-16',items:[{d:'Misc',a:36}]},
+  {date:'2026-02-20',items:[{d:'Coconut',a:100},{d:'Captain7',a:320}]},
+  {date:'2026-02-21',items:[{d:'Orion',a:750}]},
+  {date:'2026-02-22',items:[{d:'Coconut',a:100},{d:'Chicken fry',a:150}]},
+  {date:'2026-02-24',items:[{d:'Misc',a:110}]},
+  {date:'2026-02-25',items:[{d:'Milk',a:20},{d:'Saloon',a:300}]},
+  {date:'2026-02-26',items:[{d:'Badam milk',a:120}]},
+  {date:'2026-02-27',items:[{d:'Milk',a:20},{d:'Sandwich',a:240},{d:'Misc',a:150}]},
+  {date:'2026-02-28',items:[{d:'Train ticket',a:780},{d:'Dosa',a:60}]},
+  {date:'2026-03-01',items:[{d:'Paneer',a:90},{d:'Rapido',a:38},{d:'Bus ticket',a:85},{d:'Auto',a:20},{d:'Biryani',a:360},{d:'Bus ticket',a:45}]},
+  {date:'2026-03-02',items:[{d:'Swiggy Instamart',a:572},{d:'Pani puri',a:99}]},
+  {date:'2026-03-03',items:[{d:'Swiggy Instamart',a:257},{d:'Hit (spray)',a:50}]},
+  {date:'2026-03-04',items:[{d:'Swiggy Instamart',a:365},{d:'Water',a:50},{d:'Swiggy Instamart',a:278},{d:'Rent',a:6500},{d:'Rent maintenance',a:525},{d:'Google Photos subscription',a:130},{d:'Bonkers shopping',a:3000}]},
+  {date:'2026-03-05',items:[{d:'Swiggy Instamart',a:248}]},
+  {date:'2026-03-06',items:[{d:'OpenAI subscription',a:1999},{d:'Swiggy Instamart',a:246},{d:'Biryani',a:1000},{d:'Misc',a:70}]},
+  {date:'2026-03-07',items:[{d:'Park',a:150},{d:'Swiggy Instamart',a:23},{d:'Ice cream',a:250},{d:'Swiggy Instamart',a:126}]},
+  {date:'2026-03-08',items:[{d:'Park',a:50},{d:'Swiggy Instamart',a:63},{d:'Body wash',a:300},{d:'Water',a:50},{d:'Mutton',a:380},{d:'Fruits',a:100},{d:'Swiggy Instamart',a:564},{d:'Haleem',a:960}]},
+  {date:'2026-03-09',items:[{d:'Swiggy Instamart',a:550},{d:'Pulav',a:166},{d:'Ice cream',a:100},{d:'Internet',a:206},{d:'Sweets',a:70}]},
+  {date:'2026-03-10',items:[{d:'Bus ticket',a:848},{d:'Swiggy Instamart',a:225},{d:'Haleem',a:960}]},
+  {date:'2026-03-11',items:[{d:'Petrol',a:3880},{d:'Snacks',a:120},{d:'Train ticket',a:780},{d:'Bus ticket',a:622}]},
+  {date:'2026-03-13',items:[{d:'Grooming',a:150}]},
+  {date:'2026-03-14',items:[{d:'Medicine',a:370},{d:'Misc',a:20},{d:'Bakery',a:60}]},
+  {date:'2026-03-15',items:[{d:'Medicine',a:978},{d:'Sweets',a:545},{d:'Medicine',a:15},{d:'Bakery',a:60},{d:'Cab',a:95}]},
+  {date:'2026-03-16',items:[{d:'Shawarma',a:450},{d:'Breakfast',a:165},{d:'Ice cream',a:140},{d:'Tip',a:20},{d:'Spudato',a:492}]},
+  {date:'2026-03-17',items:[{d:'Breakfast',a:120},{d:'Biryani mehfil',a:584}]},
+  {date:'2026-03-18',items:[{d:'Biryani shah gouse',a:790},{d:'Rapido',a:214}]},
+  {date:'2026-03-20',items:[{d:'Coconut water',a:100},{d:'Noodles',a:224},{d:'Dosa',a:100},{d:'Misc',a:50},{d:'Bus ticket',a:680}]},
+  {date:'2026-03-22',items:[{d:'Snack',a:130},{d:'Petrol',a:1086}]},
+  {date:'2026-03-23',items:[{d:'Swiggy Instamart',a:264},{d:'Ice cream',a:70},{d:'Chapati egg burji',a:90}]},
+  {date:'2026-03-24',items:[{d:'Eggs',a:72},{d:'Water',a:50}]},
+  {date:'2026-03-26',items:[{d:'Parking',a:20},{d:'Jackfruit',a:100},{d:'Ice cream',a:115},{d:'Biryani mehfil',a:384},{d:'Bakery',a:40}]},
+  {date:'2026-03-27',items:[{d:'Petrol',a:500},{d:'Ice cream',a:160},{d:'Godavari pulav',a:186},{d:'Ice cream',a:115}]},
+  {date:'2026-03-28',items:[{d:'Sugarcane juice',a:25},{d:'Water',a:50},{d:'Eggs',a:130},{d:'IKEA',a:4800},{d:'Swiggy Instamart',a:350}]},
+  {date:'2026-03-29',items:[{d:'Shopping',a:2609},{d:'Shopping',a:595},{d:'Shopping',a:3897},{d:'Chicken',a:210},{d:'Dosa',a:160},{d:'Sugarcane juice',a:30}]},
+  {date:'2026-03-30',items:[{d:'Sugarcane juice',a:50},{d:'Biryani',a:320},{d:'Dessert',a:345},{d:'Bus ticket',a:726},{d:'Bus ticket',a:680}]},
+];
+
+// ─────────────────────────────────────────────────────────────────
+// CATEGORISATION
+// ─────────────────────────────────────────────────────────────────
+const CAT_RULES = [
+  {cat:'Rent & Utilities',  color:'#6366f1', match:/rent|maintenance|internet|recharge|hit \(spray\)/i, recurring:true},
+  {cat:'Subscriptions',     color:'#8b5cf6', match:/openai|swiggy one|google photos|subscription/i, recurring:true},
+  {cat:'Transportation',    color:'#06b6d4', match:/petrol|bus ticket|train ticket|park$|parking|rapido|auto$|cab$/i, recurring:true},
+  {cat:'Groceries',         color:'#10b981', match:/^milk$|paneer|^chicken$|mutton|eggs?|^onions$|coconut|fruits?|wheat bread|curd|surf|water can|bisleri|^water$|^dosa$|noodles|snack|sweets|bakery|^bread$|^tea$|^badam/i, recurring:false},
+  {cat:'Food & Dining',     color:'#f59e0b', match:/biryani|pizza|shawarma|pulav|haleem|pure o natural|swiggy instamart|saarvi|shah gouse|breakfast|chat|mixture|jackfruit|ice cream|dessert|pani puri|chapati|burji|spudato|panchakattu|orion|captain7|sandwich|sugarcane|dark chocolate|chicken fry/i, recurring:false},
+  {cat:'Shopping',          color:'#f97316', match:/shopping|amazon|ikea|zudio|rack sack|bonkers|smart$|cast iron|body wash|diapers|tawa|grooming|saloon/i, recurring:false},
+  {cat:'Entertainment',     color:'#ec4899', match:/movie|numaish|exhibition/i, recurring:false},
+  {cat:'Health',            color:'#14b8a6', match:/medicine/i, recurring:false},
+  {cat:'Gifts & Charity',   color:'#a78bfa', match:/secret santa|give away|tip$|shivaratri/i, recurring:false},
+  {cat:'Misc',              color:'#94a3b8', match:/misc|cash$/i, recurring:false},
+];
+
+// Food sub-categories
+function foodSub(desc) {
+  if (/swiggy instamart|instamart/i.test(desc)) return 'Delivery';
+  if (/^chicken$|mutton|paneer|^eggs?$|milk|coconut|^onions$|fruits?|wheat bread|curd|bisleri|water can/i.test(desc)) return 'Groceries';
+  return 'Restaurant / Cafe';
+}
+
+function categorise(desc) {
+  for (const r of CAT_RULES) if (r.match.test(desc)) return r.cat;
+  return 'Misc';
+}
+
+function isRecurring(desc) {
+  const r = CAT_RULES.find(r => r.match.test(desc));
+  if (r && r.recurring) return true;
+  return /pure o natural|petrol|park$|parking|milk|swiggy instamart|internet|recharge/i.test(desc);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// BUILD TRANSACTIONS
+// ─────────────────────────────────────────────────────────────────
+const txns = [];
+rawData.forEach(day => {
+  day.items.forEach(item => {
+    const dt = new Date(day.date);
+    txns.push({
+      date: day.date,
+      month: dt.toLocaleString('en-IN',{month:'short'}),
+      dow: dt.getDay(), // 0=Sun
+      desc: item.d,
+      amt: item.a,
+      cat: categorise(item.d),
+      recurring: isRecurring(item.d),
+      foodSub: /food|dining/i.test(categorise(item.d)) ? foodSub(item.d) : null,
+    });
+  });
+});
+
+const MONTHS = ['Jan','Feb','Mar'];
+const COLORS = Object.fromEntries(CAT_RULES.map(r=>[r.cat,r.color]));
+const FOOD_COLORS = {Delivery:'#f59e0b', 'Restaurant / Cafe':'#ef4444', Groceries:'#10b981'};
+
+// ─────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────
+let activeMonth = 'all';
+let activeCatFilter = 'all';
+let txnSort = {col:'date', dir:-1};
+let foodSort = {col:'date', dir:-1};
+let catBudgets = {};
+
+// ─────────────────────────────────────────────────────────────────
+// CHART DEFAULTS
+// ─────────────────────────────────────────────────────────────────
+Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+Chart.defaults.font.size = 11;
+
+function gc() { return getComputedStyle(document.documentElement); }
+function gridCol() { return gc().getPropertyValue('--grid-c').trim(); }
+function tickCol() { return gc().getPropertyValue('--muted').trim(); }
+function textCol() { return gc().getPropertyValue('--sub').trim(); }
+
+const charts = {};
+function mkChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id).getContext('2d'), cfg);
+  return charts[id];
+}
+
+function downloadChart(id, name) {
+  const c = charts[id]; if (!c) return;
+  const a = document.createElement('a');
+  a.download = name+'.png';
+  a.href = c.toBase64Image();
+  a.click();
+}
+
+// ─────────────────────────────────────────────────────────────────
+// FILTER HELPER
+// ─────────────────────────────────────────────────────────────────
+function filtered(cat) {
+  let t = txns;
+  if (activeMonth !== 'all') t = t.filter(x => x.month === activeMonth);
+  const c = cat || activeCatFilter;
+  if (c !== 'all') t = t.filter(x => x.cat === c);
+  return t;
+}
+
+function byDate(t) {
+  const m = {};
+  t.forEach(x => { m[x.date] = (m[x.date]||0) + x.amt; });
+  return m;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// KPIs
+// ─────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const f = filtered('all');
+  const total = f.reduce((s,x)=>s+x.amt,0);
+  const months = activeMonth==='all' ? 3 : 1;
+  document.getElementById('kpi-total').textContent = fmt(total);
+  document.getElementById('kpi-period').textContent = activeMonth==='all'?'Jan – Mar 2026':activeMonth+' 2026';
+
+  // MoM badge
+  const momEl = document.getElementById('kpi-mom');
+  if (activeMonth==='all') {
+    const feb = txns.filter(x=>x.month==='Feb').reduce((s,x)=>s+x.amt,0);
+    const mar = txns.filter(x=>x.month==='Mar').reduce((s,x)=>s+x.amt,0);
+    const pct = Math.round((mar-feb)/feb*100);
+    momEl.innerHTML = `<span class="kpi-badge ${pct>0?'badge-up':'badge-dn'}">${pct>0?'▲':'▼'} ${Math.abs(pct)}% Mar vs Feb</span>`;
+  } else { momEl.innerHTML=''; }
+
+  document.getElementById('kpi-avg').textContent = fmt(Math.round(total/months));
+
+  const bd = byDate(f);
+  const [maxD, maxA] = Object.entries(bd).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+  document.getElementById('kpi-max').textContent = fmt(maxA);
+  document.getElementById('kpi-max-sub').textContent = maxD !== '—' ? fmtDate(maxD) : '—';
+
+  const byCat = {};
+  f.forEach(x => { byCat[x.cat]=(byCat[x.cat]||0)+x.amt; });
+  const [topC, topA] = Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+  document.getElementById('kpi-cat').textContent = topC;
+  document.getElementById('kpi-cat-sub').textContent = fmt(topA)+' spent';
+}
+
+// ─────────────────────────────────────────────────────────────────
+// MONTHLY BAR
+// ─────────────────────────────────────────────────────────────────
+function renderMonthlyBar() {
+  const totals = MONTHS.map(m => txns.filter(x=>x.month===m).reduce((s,x)=>s+x.amt,0));
+  const colors = MONTHS.map((m,i) => activeMonth==='all'||m===activeMonth
+    ? ['#6366f1','#8b5cf6','#a78bfa'][i] : '#334155');
+  mkChart('monthlyBar',{
+    type:'bar',
+    data:{ labels:['January','February','March'], datasets:[{label:'Total (₹)',data:totals,backgroundColor:colors,borderRadius:8,borderSkipped:false}] },
+    options:{
+      responsive:true,
+      onClick:(e,els)=>{ if(els.length){ const m=MONTHS[els[0].index]; setMonth(m,null,true); } },
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ₹${c.raw.toLocaleString('en-IN')}`}}},
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol()}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DONUT
+// ─────────────────────────────────────────────────────────────────
+function renderDonut() {
+  const f = filtered('all');
+  const byCat = {};
+  f.forEach(x=>{ byCat[x.cat]=(byCat[x.cat]||0)+x.amt; });
+  const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const labels = sorted.map(e=>e[0]);
+  const data = sorted.map(e=>e[1]);
+  const colors = labels.map(l=>COLORS[l]||'#64748b');
+  const total = data.reduce((a,b)=>a+b,0);
+
+  mkChart('categoryDonut',{
+    type:'doughnut',
+    data:{labels, datasets:[{data, backgroundColor:colors, borderWidth:2, borderColor:getComputedStyle(document.documentElement).getPropertyValue('--bg2')}]},
+    options:{
+      responsive:true, cutout:'65%',
+      onClick:(e,els)=>{
+        if(els.length){
+          const cat = labels[els[0].index];
+          activeCatFilter = activeCatFilter===cat?'all':cat;
+          renderTxnTable();
+          renderCatFilters();
+          switchTab('transactions', document.querySelector('.nav-tab:nth-child(5)'));
+        }
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.raw)} (${((c.raw/total)*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+
+  const leg = document.getElementById('donut-legend');
+  leg.innerHTML = labels.map((l,i)=>`<div class="legend-item" onclick="drillCat('${l}')"><div class="legend-dot" style="background:${colors[i]}"></div>${l}</div>`).join('');
+}
+
+function drillCat(cat) {
+  activeCatFilter = activeCatFilter===cat?'all':cat;
+  renderTxnTable(); renderCatFilters();
+  switchTab('transactions', document.querySelectorAll('.nav-tab')[4]);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// RECURRING PIE
+// ─────────────────────────────────────────────────────────────────
+function renderRecurringPie() {
+  const f = filtered('all');
+  const rec = f.filter(x=>x.recurring).reduce((s,x)=>s+x.amt,0);
+  const one = f.filter(x=>!x.recurring).reduce((s,x)=>s+x.amt,0);
+  mkChart('recurringPie',{
+    type:'doughnut',
+    data:{
+      labels:['Recurring / Fixed','One-Time / Discretionary'],
+      datasets:[{data:[rec,one],backgroundColor:['#6366f1','#f59e0b'],borderWidth:2,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--bg2')}]
+    },
+    options:{
+      responsive:true, cutout:'60%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.raw)} (${((c.raw/(rec+one))*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+  document.getElementById('recurring-legend').innerHTML =
+    `<div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>Recurring / Fixed: ${fmt(rec)}</div>` +
+    `<div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>One-Time / Discretionary: ${fmt(one)}</div>`;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DAY-OF-WEEK
+// ─────────────────────────────────────────────────────────────────
+function renderDOW() {
+  const f = filtered('all');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const totals = days.map((_,i) => f.filter(x=>x.dow===i).reduce((s,x)=>s+x.amt,0));
+  const counts = days.map((_,i) => [...new Set(f.filter(x=>x.dow===i).map(x=>x.date))].length);
+  const avgs = totals.map((t,i) => counts[i]?Math.round(t/counts[i]):0);
+
+  mkChart('dowBar',{
+    type:'bar',
+    data:{
+      labels:days,
+      datasets:[
+        {label:'Total (₹)',data:totals,backgroundColor:'#6366f155',borderColor:'#6366f1',borderWidth:1,borderRadius:4,yAxisID:'y'},
+        {label:'Avg/Day (₹)',data:avgs,backgroundColor:'#f59e0b',borderRadius:4,yAxisID:'y1',type:'line',tension:.3,pointRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.raw)}`}},legend:{labels:{color:textCol()}}},
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol()}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}},
+        y1:{position:'right',grid:{drawOnChartArea:false},ticks:{color:'#f59e0b',callback:v=>'₹'+v.toLocaleString('en-IN')}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// HEATMAP
+// ─────────────────────────────────────────────────────────────────
+function renderHeatmap() {
+  const bd = byDate(filtered('all'));
+  const vals = Object.values(bd);
+  const maxVal = Math.max(...vals,1);
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+
+  function cellColor(val) {
+    if (!val) return isDark ? '#1e293b' : '#e2e8f0';
+    const t = val/maxVal;
+    if (t < 0.2) return isDark ? '#312e81' : '#e0e7ff';
+    if (t < 0.4) return '#6366f1';
+    if (t < 0.6) return '#8b5cf6';
+    if (t < 0.8) return '#f59e0b';
+    return '#ef4444';
+  }
+
+  // Build week grid from Jan 1 to Mar 31
+  const start = new Date('2026-01-01');
+  const end = new Date('2026-03-31');
+  const startDow = start.getDay();
+
+  // pad start to Sunday
+  const cells = [];
+  for (let i=0;i<startDow;i++) cells.push(null);
+  for (let d=new Date(start); d<=end; d.setDate(d.getDate()+1)) {
+    cells.push(new Date(d));
+  }
+
+  // group into weeks (columns)
+  const weeks = [];
+  for (let i=0; i<cells.length; i+=7) weeks.push(cells.slice(i,i+7));
+
+  const container = document.getElementById('heatmap-container');
+  container.innerHTML = '';
+
+  // month labels row
+  const labelRow = document.createElement('div');
+  labelRow.className = 'hm-month-labels';
+  labelRow.style.paddingLeft = '24px';
+
+  let lastMonth = -1;
+  weeks.forEach(week => {
+    const div = document.createElement('div');
+    div.style.width='14px';
+    const firstReal = week.find(c=>c);
+    if (firstReal && firstReal.getDate() <= 7 && firstReal.getMonth() !== lastMonth) {
+      lastMonth = firstReal.getMonth();
+      div.textContent = firstReal.toLocaleString('en-IN',{month:'short'});
+      div.className = 'hm-month-label';
+      div.style.width = '42px';
+    }
+    labelRow.appendChild(div);
+  });
+  container.appendChild(labelRow);
+
+  const wrap = document.createElement('div');
+  wrap.style.display='flex';wrap.style.gap='0';
+
+  // day labels
+  const dayLabelCol = document.createElement('div');
+  dayLabelCol.className = 'hm-day-labels';
+  ['S','M','T','W','T','F','S'].forEach(l => {
+    const s = document.createElement('div');
+    s.className = 'hm-day-label'; s.textContent = l;
+    dayLabelCol.appendChild(s);
+  });
+  wrap.appendChild(dayLabelCol);
+
+  const hmDiv = document.createElement('div');
+  hmDiv.className = 'heatmap';
+
+  weeks.forEach(week => {
+    const col = document.createElement('div');
+    col.className = 'hm-col';
+    week.forEach(day => {
+      const cell = document.createElement('div');
+      cell.className = 'hm-cell';
+      if (!day) {
+        cell.style.background = 'transparent';
+      } else {
+        const dateStr = day.toISOString().slice(0,10);
+        const val = bd[dateStr]||0;
+        cell.style.background = cellColor(val);
+        cell.title = `${fmtDate(dateStr)}: ${val?fmt(val):'₹0'}`;
+        if (val) {
+          cell.addEventListener('mouseenter', e => showDayTooltip(e, dateStr));
+          cell.addEventListener('mouseleave', hideDayTooltip);
+        }
+      }
+      col.appendChild(cell);
+    });
+    hmDiv.appendChild(col);
+  });
+  wrap.appendChild(hmDiv);
+  container.appendChild(wrap);
+
+  // legend
+  const leg = document.getElementById('hm-legend-cells');
+  const steps = [0.05, 0.25, 0.5, 0.75, 1.0];
+  leg.innerHTML = steps.map(t => {
+    const c = cellColor(t * maxVal);
+    return `<div style="width:14px;height:14px;border-radius:2px;background:${c}"></div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DAILY LINE + ROLLING AVG
+// ─────────────────────────────────────────────────────────────────
+function renderDailyLine() {
+  const f = filtered('all');
+  const bd = byDate(f);
+  const sorted = Object.entries(bd).sort((a,b)=>a[0]>b[0]?1:-1);
+  const labels = sorted.map(([d])=>fmtDateShort(d));
+  const data = sorted.map(([,v])=>v);
+
+  // 7-day rolling avg
+  const rolling = data.map((_,i) => {
+    const slice = data.slice(Math.max(0,i-6), i+1);
+    return Math.round(slice.reduce((a,b)=>a+b,0)/slice.length);
+  });
+
+  mkChart('dailyLine',{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Daily Spend',data,borderColor:'#6366f155',backgroundColor:'rgba(99,102,241,0.05)',pointRadius:3,fill:true,tension:0.2,order:2},
+        {label:'7-Day Rolling Avg',data:rolling,borderColor:'#f59e0b',backgroundColor:'transparent',pointRadius:0,borderWidth:2.5,tension:0.4,order:1}
+      ]
+    },
+    options:{
+      responsive:true,
+      onClick:(e,els)=>{ if(els.length){ const d=sorted[els[0].index][0]; showDayModal(d); } },
+      plugins:{
+        legend:{labels:{color:textCol()}},
+        tooltip:{mode:'index',intersect:false,callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.raw)}`}}
+      },
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol(),maxTicksLimit:20,maxRotation:45}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CUMULATIVE
+// ─────────────────────────────────────────────────────────────────
+function renderCumulative() {
+  const months = activeMonth==='all' ? MONTHS : [activeMonth];
+  const colors = ['#6366f1','#8b5cf6','#a78bfa'];
+  const datasets = months.map((m,i) => {
+    const mTxns = txns.filter(x=>x.month===m);
+    const bd = byDate(mTxns);
+    const sorted = Object.entries(bd).sort((a,b)=>a[0]>b[0]?1:-1);
+    let cum = 0;
+    const data = sorted.map(([,v])=>{ cum+=v; return cum; });
+    return {
+      label: m+' 2026',
+      data: sorted.map(([d],i)=>({x:new Date(d).getDate(), y:data[i]})),
+      borderColor: colors[i % colors.length],
+      backgroundColor:'transparent',
+      pointRadius:2, tension:0.3
+    };
+  });
+
+  mkChart('cumulLine',{
+    type:'line',
+    data:{datasets},
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:textCol()}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.y)}`}}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:'Day of Month',color:tickCol()},grid:{color:gridCol()},ticks:{color:tickCol()}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CATEGORY BY MONTH BAR
+// ─────────────────────────────────────────────────────────────────
+function renderCatBar() {
+  const months = activeMonth==='all' ? MONTHS : [activeMonth];
+  const cats = CAT_RULES.map(r=>r.cat);
+  const alphas = ['ff','bb','77'];
+  const datasets = months.map((m,i) => ({
+    label: m,
+    data: cats.map(c => txns.filter(x=>x.month===m&&x.cat===c).reduce((s,x)=>s+x.amt,0)),
+    backgroundColor: cats.map(c=>(COLORS[c]||'#64748b')+(alphas[i]||'ff')),
+    borderRadius:4
+  }));
+  mkChart('catBar',{
+    type:'bar',
+    data:{labels:cats, datasets},
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:textCol()}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.raw)}`}}},
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol(),maxRotation:35,font:{size:10}}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CATEGORY HBAR
+// ─────────────────────────────────────────────────────────────────
+function renderCatHbar() {
+  const f = filtered('all');
+  const byCat = {};
+  f.forEach(x=>{ byCat[x.cat]=(byCat[x.cat]||0)+x.amt; });
+  const sorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  mkChart('catHbar',{
+    type:'bar',
+    data:{
+      labels:sorted.map(e=>e[0]),
+      datasets:[{data:sorted.map(e=>e[1]),backgroundColor:sorted.map(e=>COLORS[e[0]]||'#64748b'),borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y', responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.raw)}`}}},
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')}},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),font:{size:10}}}
+      }
+    }
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────
+// TOP DAYS TABLE
+// ─────────────────────────────────────────────────────────────────
+function renderTopDays() {
+  const f = filtered('all');
+  const bd = byDate(f);
+  const top = Object.entries(bd).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const tbody = document.querySelector('#top-days-table tbody');
+  tbody.innerHTML = top.map(([d,amt]) => {
+    const items = f.filter(x=>x.date===d).sort((a,b)=>b.amt-a.amt).slice(0,2).map(x=>x.desc).join(', ');
+    return `<tr onclick="showDayModal('${d}')" style="cursor:pointer">
+      <td>${fmtDate(d)}</td>
+      <td class="amount">${fmt(amt)}</td>
+      <td style="color:var(--muted);font-size:0.78rem">${items}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// TOP VENDORS
+// ─────────────────────────────────────────────────────────────────
+function renderVendors() {
+  const f = filtered('all');
+  const vMap = {};
+  f.forEach(x => {
+    const key = x.desc.toLowerCase().trim();
+    if (!vMap[key]) vMap[key] = {name:x.desc, total:0, count:0, cat:x.cat};
+    vMap[key].total += x.amt;
+    vMap[key].count++;
+  });
+  const sorted = Object.values(vMap).sort((a,b)=>b.total-a.total).slice(0,15);
+  const tbody = document.querySelector('#vendors-table tbody');
+  const total = f.reduce((s,x)=>s+x.amt,0);
+  tbody.innerHTML = sorted.map(v => {
+    const c = COLORS[v.cat]||'#64748b';
+    return `<tr>
+      <td>${v.name}</td>
+      <td style="color:var(--muted)">${v.count}</td>
+      <td class="amount">${fmt(v.total)}</td>
+      <td style="color:var(--muted)">${fmt(Math.round(v.total/v.count))}</td>
+      <td><span class="cat-pill" style="background:${c}22;color:${c}">${v.cat}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// FOOD BREAKDOWN
+// ─────────────────────────────────────────────────────────────────
+function renderFood() {
+  const f = txns.filter(x => x.cat==='Food & Dining' || x.cat==='Groceries');
+  const fm = activeMonth==='all' ? f : f.filter(x=>x.month===activeMonth);
+
+  const del = fm.filter(x=>x.foodSub==='Delivery' || /swiggy instamart/i.test(x.desc)).reduce((s,x)=>s+x.amt,0);
+  const rest = fm.filter(x=>x.cat==='Food & Dining' && !/swiggy instamart/i.test(x.desc)).reduce((s,x)=>s+x.amt,0);
+  const groc = fm.filter(x=>x.cat==='Groceries').reduce((s,x)=>s+x.amt,0);
+  const total = del+rest+groc||1;
+
+  document.getElementById('food-delivery').textContent = fmt(del);
+  document.getElementById('food-delivery-pct').textContent = pct(del,total)+' of food spend';
+  document.getElementById('food-restaurant').textContent = fmt(rest);
+  document.getElementById('food-restaurant-pct').textContent = pct(rest,total)+' of food spend';
+  document.getElementById('food-grocery').textContent = fmt(groc);
+  document.getElementById('food-grocery-pct').textContent = pct(groc,total)+' of food spend';
+
+  mkChart('foodDonut',{
+    type:'doughnut',
+    data:{
+      labels:['Delivery','Restaurant / Cafe','Groceries'],
+      datasets:[{data:[del,rest,groc],backgroundColor:['#f59e0b','#ef4444','#10b981'],borderWidth:2,borderColor:getComputedStyle(document.documentElement).getPropertyValue('--bg2')}]
+    },
+    options:{responsive:true,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.raw)}`}}}}
+  });
+
+  document.getElementById('food-legend').innerHTML =
+    [['Delivery','#f59e0b'],['Restaurant / Cafe','#ef4444'],['Groceries','#10b981']]
+    .map(([l,c])=>`<div class="legend-item"><div class="legend-dot" style="background:${c}"></div>${l}</div>`).join('');
+
+  const mDataDel = MONTHS.map(m => txns.filter(x=>x.month===m&&/swiggy instamart/i.test(x.desc)).reduce((s,x)=>s+x.amt,0));
+  const mDataRest= MONTHS.map(m => txns.filter(x=>x.month===m&&x.cat==='Food & Dining'&&!/swiggy instamart/i.test(x.desc)).reduce((s,x)=>s+x.amt,0));
+  const mDataGroc= MONTHS.map(m => txns.filter(x=>x.month===m&&x.cat==='Groceries').reduce((s,x)=>s+x.amt,0));
+  mkChart('foodMonthBar',{
+    type:'bar',
+    data:{
+      labels:['Jan','Feb','Mar'],
+      datasets:[
+        {label:'Delivery',data:mDataDel,backgroundColor:'#f59e0b',borderRadius:4,stack:'a'},
+        {label:'Restaurant',data:mDataRest,backgroundColor:'#ef4444',borderRadius:4,stack:'a'},
+        {label:'Groceries',data:mDataGroc,backgroundColor:'#10b981',borderRadius:4,stack:'a'},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{labels:{color:textCol()}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.raw)}`}}},
+      scales:{
+        x:{grid:{color:gridCol()},ticks:{color:tickCol()},stacked:true},
+        y:{grid:{color:gridCol()},ticks:{color:tickCol(),callback:v=>'₹'+v.toLocaleString('en-IN')},stacked:true}
+      }
+    }
+  });
+  renderFoodTable();
+}
+
+let foodSortState = {col:'date',dir:-1};
+function sortFoodTable(col){
+  if(foodSortState.col===col) foodSortState.dir*=-1; else {foodSortState.col=col;foodSortState.dir=-1;}
+  renderFoodTable();
+}
+function renderFoodTable() {
+  const q = (document.getElementById('food-search')||{}).value||'';
+  let rows = txns.filter(x=>(x.cat==='Food & Dining'||x.cat==='Groceries'));
+  if (activeMonth!=='all') rows = rows.filter(x=>x.month===activeMonth);
+  if (q) rows = rows.filter(x=>x.desc.toLowerCase().includes(q.toLowerCase()));
+  rows = rows.sort((a,b)=>{
+    const {col,dir}=foodSortState;
+    if(col==='amt') return (a.amt-b.amt)*dir;
+    if(col==='date') return (a.date>b.date?1:-1)*dir;
+    return (a[col]>b[col]?1:-1)*dir;
+  });
+  const tbody = document.querySelector('#food-table tbody');
+  tbody.innerHTML = rows.map(x=>{
+    const sub = /swiggy instamart/i.test(x.desc)?'Delivery': x.cat==='Groceries'?'Groceries':'Restaurant';
+    const c = {'Delivery':'#f59e0b','Groceries':'#10b981','Restaurant':'#ef4444'}[sub]||'#64748b';
+    return `<tr><td style="color:var(--muted)">${fmtDate(x.date)}</td><td>${x.desc}</td><td><span class="cat-pill" style="background:${c}22;color:${c}">${sub}</span></td><td class="amount">${fmt(x.amt)}</td></tr>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// BUDGET
+// ─────────────────────────────────────────────────────────────────
+function renderBudget() {
+  const income = parseFloat(document.getElementById('income-input').value)||0;
+  const budget = parseFloat(document.getElementById('budget-input').value)||0;
+  const months = activeMonth==='all'?3:1;
+  const f = filtered('all');
+  const total = f.reduce((s,x)=>s+x.amt,0);
+  const avgMonthly = total/months;
+
+  // Budget KPIs
+  if (budget) {
+    const used = activeMonth==='all'?avgMonthly:total;
+    const pctUsed = Math.round(used/budget*100);
+    document.getElementById('bkpi-used').textContent = fmt(Math.round(used));
+    document.getElementById('bkpi-used-sub').textContent = `${pctUsed}% of ₹${budget.toLocaleString('en-IN')} budget`;
+    const cls = pctUsed>100?'prog-over':pctUsed>80?'prog-warn':'prog-ok';
+    document.getElementById('bkpi-prog').innerHTML = `
+      <div class="prog-wrap">
+        <div class="prog-label"><span>${pctUsed}% used</span><span>${fmt(budget-Math.round(used))} remaining</span></div>
+        <div class="prog-bar"><div class="prog-fill ${cls}" style="width:${Math.min(pctUsed,100)}%"></div></div>
+      </div>`;
+  } else {
+    document.getElementById('bkpi-used').textContent = fmt(Math.round(avgMonthly));
+    document.getElementById('bkpi-used-sub').textContent = 'avg/month — set budget above';
+    document.getElementById('bkpi-prog').innerHTML='';
+  }
+
+  // Burn rate (daily avg × 30)
+  const bd = byDate(f);
+  const days = Object.keys(bd).length||1;
+  const dailyAvg = total/days;
+  const projected = Math.round(dailyAvg*30);
+  document.getElementById('bkpi-burn').textContent = fmt(projected);
+  document.getElementById('bkpi-burn-sub').textContent = `₹${Math.round(dailyAvg).toLocaleString('en-IN')}/day avg → 30-day projection`;
+
+  // Savings rate
+  if (income) {
+    const spent = activeMonth==='all'?avgMonthly:total;
+    const saved = income-spent;
+    const rate = Math.round(saved/income*100);
+    document.getElementById('bkpi-save').textContent = rate+'%';
+    document.getElementById('bkpi-save-sub').textContent = `Saving ${fmt(Math.round(saved))}/mo of ${fmt(income)}`;
+  } else {
+    document.getElementById('bkpi-save').textContent = '—';
+    document.getElementById('bkpi-save-sub').textContent = 'set income above';
+  }
+
+  // Category budgets
+  const cats = CAT_RULES.map(r=>r.cat);
+  const catActuals = {};
+  f.forEach(x=>{ catActuals[x.cat]=(catActuals[x.cat]||0)+x.amt; });
+
+  const barsEl = document.getElementById('cat-budget-bars');
+  barsEl.innerHTML = cats.map(cat => {
+    const actual = catActuals[cat]||0;
+    const catBudget = catBudgets[cat]||0;
+    if (!catBudget && !actual) return '';
+    const ratio = catBudget ? Math.min(actual/catBudget*100,100) : 0;
+    const cls = catBudget && actual>catBudget?'prog-over': catBudget && actual>catBudget*0.8?'prog-warn':'prog-ok';
+    const c = COLORS[cat]||'#64748b';
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px">
+        <span style="color:var(--text)">${cat}</span>
+        <span style="color:var(--muted)">${fmt(actual)} ${catBudget?'/ '+fmt(catBudget):''} ${catBudget&&actual>catBudget?'<span class="kpi-badge badge-up">Over budget</span>':''}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill ${catBudget?cls:''}" style="width:${catBudget?ratio:0}%;background:${catBudget?'':c}22"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderCatBudgetInputs() {
+  const cats = CAT_RULES.map(r=>r.cat);
+  const f = filtered('all');
+  const catActuals = {};
+  f.forEach(x=>{ catActuals[x.cat]=(catActuals[x.cat]||0)+x.amt; });
+
+  document.getElementById('cat-budgets').innerHTML = cats.map(cat => {
+    const c = COLORS[cat]||'#64748b';
+    return `<div class="budget-item" id="cb-${cat.replace(/[^a-z]/gi,'_')}">
+      <label style="color:${c}">${cat} (actual: ${fmt(catActuals[cat]||0)})</label>
+      <input type="number" placeholder="Monthly budget" value="${catBudgets[cat]||''}" oninput="catBudgets['${cat}']=parseFloat(this.value)||0;renderBudget()">
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// TRANSACTIONS TABLE
+// ─────────────────────────────────────────────────────────────────
+function sortTxn(col) {
+  if (txnSort.col===col) txnSort.dir*=-1; else {txnSort.col=col;txnSort.dir=-1;}
+  renderTxnTable();
+}
+
+function renderTxnTable() {
+  const q = (document.getElementById('txn-search')||{}).value||'';
+  let rows = filtered();
+  if (q) rows = rows.filter(x=>x.desc.toLowerCase().includes(q.toLowerCase())||x.cat.toLowerCase().includes(q.toLowerCase()));
+  rows = [...rows].sort((a,b)=>{
+    const {col,dir}=txnSort;
+    if(col==='amt') return (a.amt-b.amt)*dir;
+    if(col==='date') return (a.date>b.date?1:-1)*dir;
+    return (String(a[col])>String(b[col])?1:-1)*dir;
+  });
+  const tbody = document.querySelector('#txn-table tbody');
+  tbody.innerHTML = rows.map(x=>{
+    const c = COLORS[x.cat]||'#64748b';
+    return `<tr>
+      <td style="color:var(--muted);white-space:nowrap">${fmtDate(x.date)}</td>
+      <td>${x.desc}</td>
+      <td><span class="cat-pill" style="background:${c}22;color:${c}">${x.cat}</span></td>
+      <td class="amount">${fmt(x.amt)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('txn-count').textContent = `${rows.length} transactions · Total: ${fmt(rows.reduce((s,x)=>s+x.amt,0))}`;
+}
+
+function renderCatFilters() {
+  const cats = [...new Set(txns.map(x=>x.cat))].sort();
+  document.getElementById('txn-cat-filters').innerHTML =
+    `<button class="filter-btn ${activeCatFilter==='all'?'active':''}" onclick="setCat('all')">All</button>` +
+    cats.map(c=>`<button class="filter-btn ${activeCatFilter===c?'active':''}" onclick="setCat('${c}')">${c}</button>`).join('');
+}
+
+function setCat(c) { activeCatFilter = c; renderTxnTable(); renderCatFilters(); }
+
+// ─────────────────────────────────────────────────────────────────
+// INSIGHTS
+// ─────────────────────────────────────────────────────────────────
+function renderInsights() {
+  const insights = [];
+
+  // MoM comparisons
+  const janT = txns.filter(x=>x.month==='Jan').reduce((s,x)=>s+x.amt,0);
+  const febT = txns.filter(x=>x.month==='Feb').reduce((s,x)=>s+x.amt,0);
+  const marT = txns.filter(x=>x.month==='Mar').reduce((s,x)=>s+x.amt,0);
+  const mom12 = Math.round((febT-janT)/janT*100);
+  const mom23 = Math.round((marT-febT)/febT*100);
+
+  insights.push({type:mom12>0?'warn':'good',icon:'📊', text:`February vs January: <strong>${mom12>0?'+'+mom12:mom12}%</strong> (${fmt(febT)} vs ${fmt(janT)})`});
+  insights.push({type:mom23>0?'alert':'good',icon:'📈', text:`March vs February: <strong>${mom23>0?'+'+mom23:mom23}%</strong> (${fmt(marT)} vs ${fmt(febT)}). ${mom23>20?'March saw a significant spike mainly driven by rent (₹6,500), IKEA (₹4,800), and large shopping days.':''}`});
+
+  // Top vendor
+  const vMap = {};
+  txns.forEach(x=>{ const k=x.desc.toLowerCase(); if(!vMap[k])vMap[k]={name:x.desc,t:0,n:0}; vMap[k].t+=x.amt; vMap[k].n++; });
+  const topV = Object.values(vMap).sort((a,b)=>b.t-a.t)[0];
+  insights.push({type:'info',icon:'🏪', text:`Top vendor: <strong>${topV.name}</strong> with ${fmt(topV.t)} across ${topV.n} visits.`});
+
+  // Pure O Natural frequency
+  const pon = txns.filter(x=>/pure o natural/i.test(x.desc));
+  insights.push({type:'warn',icon:'☕', text:`<strong>Pure O Natural</strong> visited <strong>${pon.length} times</strong> for a total of ${fmt(pon.reduce((s,x)=>s+x.amt,0))} — your most frequent café.`});
+
+  // Swiggy
+  const swiggy = txns.filter(x=>/swiggy instamart/i.test(x.desc));
+  insights.push({type:'warn',icon:'🛵', text:`Swiggy Instamart ordered <strong>${swiggy.length} times</strong>, costing ${fmt(swiggy.reduce((s,x)=>s+x.amt,0))} total.`});
+
+  // Petrol
+  const petrol = txns.filter(x=>/petrol/i.test(x.desc));
+  insights.push({type:'info',icon:'⛽', text:`Petrol expenses: ${petrol.length} fill-ups totalling ${fmt(petrol.reduce((s,x)=>s+x.amt,0))}. Average per fill-up: ${fmt(Math.round(petrol.reduce((s,x)=>s+x.amt,0)/petrol.length))}.`});
+
+  // Food as % of total
+  const foodTotal = txns.filter(x=>x.cat==='Food & Dining'||x.cat==='Groceries').reduce((s,x)=>s+x.amt,0);
+  const grandTotal = txns.reduce((s,x)=>s+x.amt,0);
+  insights.push({type:'info',icon:'🍽️', text:`Food & Dining + Groceries = <strong>${pct(foodTotal,grandTotal)}</strong> of total spend (${fmt(foodTotal)} of ${fmt(grandTotal)}).`});
+
+  // Weekend vs weekday
+  const wkend = txns.filter(x=>x.dow===0||x.dow===6).reduce((s,x)=>s+x.amt,0);
+  const wkdays = txns.filter(x=>x.dow>0&&x.dow<6).reduce((s,x)=>s+x.amt,0);
+  const wkendDays = [...new Set(txns.filter(x=>x.dow===0||x.dow===6).map(x=>x.date))].length||1;
+  const wkDays = [...new Set(txns.filter(x=>x.dow>0&&x.dow<6).map(x=>x.date))].length||1;
+  const wkendAvg = Math.round(wkend/wkendDays);
+  const wkdayAvg = Math.round(wkdays/wkDays);
+  insights.push({type: wkendAvg>wkdayAvg?'warn':'good', icon:'📅', text:`Weekend avg: <strong>${fmt(wkendAvg)}/day</strong> vs Weekday avg: <strong>${fmt(wkdayAvg)}/day</strong>. You spend ${wkendAvg>wkdayAvg?'more':'less'} on weekends.`});
+
+  // Recurring %
+  const recTotal = txns.filter(x=>x.recurring).reduce((s,x)=>s+x.amt,0);
+  insights.push({type:'info',icon:'🔄', text:`Recurring/fixed expenses account for <strong>${pct(recTotal,grandTotal)}</strong> of total spend (${fmt(recTotal)}).`});
+
+  const el = document.getElementById('insights-list');
+  el.innerHTML = insights.map(i=>`<div class="insight-item ${i.type}"><div class="insight-icon">${i.icon}</div><div class="insight-text">${i.text}</div></div>`).join('');
+
+  // Alerts
+  const bd = byDate(txns);
+  const vals = Object.values(bd);
+  const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const alerts = Object.entries(bd).filter(([,v])=>v>avg*2).sort((a,b)=>b[1]-a[1]);
+  const alertTbody = document.querySelector('#alerts-table tbody');
+  alertTbody.innerHTML = alerts.map(([d,v])=>{
+    const top = txns.filter(x=>x.date===d).sort((a,b)=>b.amt-a.amt).slice(0,2).map(x=>x.desc).join(', ');
+    const ratio = (v/avg).toFixed(1);
+    return `<tr onclick="showDayModal('${d}')" style="cursor:pointer">
+      <td>${fmtDate(d)}</td>
+      <td class="amount">${fmt(v)}</td>
+      <td><span class="kpi-badge badge-up">${ratio}× avg</span></td>
+      <td style="color:var(--muted);font-size:0.78rem">${top}</td>
+    </tr>`;
+  }).join('');
+
+  // Recurring table
+  const recurring = [
+    ['Parking / Park','Almost daily','₹50–200','Transportation'],
+    ['Pure O Natural','Several times/week','₹200–1,200','Food & Dining'],
+    ['Swiggy Instamart','Several times/week','₹200–600','Food & Dining'],
+    ['Petrol','Weekly','₹400–3,900','Transportation'],
+    ['Rent','Monthly','₹6,500','Rent & Utilities'],
+    ['Rent Maintenance','Monthly','₹525','Rent & Utilities'],
+    ['OpenAI subscription','Monthly','₹1,999','Subscriptions'],
+    ['Google Photos','Monthly','₹130','Subscriptions'],
+    ['Swiggy One','Monthly','₹35','Subscriptions'],
+    ['Internet / Recharge','Periodic','₹200–3,600','Rent & Utilities'],
+    ['Milk','Frequent','₹20–33','Groceries'],
+  ];
+  document.querySelector('#recurring-table tbody').innerHTML = recurring.map(([item,freq,amt,cat])=>{
+    const c = COLORS[cat]||'#64748b';
+    return `<tr><td>${item}</td><td style="color:var(--muted)">${freq}</td><td class="amount">${amt}</td><td><span class="cat-pill" style="background:${c}22;color:${c}">${cat}</span></td></tr>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────────
+// DAY TOOLTIP / POPUP
+// ─────────────────────────────────────────────────────────────────
+function showDayTooltip(e, dateStr) {
+  const tip = document.getElementById('dayTooltip');
+  const items = txns.filter(x=>x.date===dateStr).sort((a,b)=>b.amt-a.amt);
+  const total = items.reduce((s,x)=>s+x.amt,0);
+  tip.innerHTML = `<div class="tooltip-date">${fmtDate(dateStr)}</div>` +
+    items.map(x=>`<div class="tooltip-row"><span>${x.desc}</span><span>${fmt(x.amt)}</span></div>`).join('') +
+    `<div class="tooltip-total"><span>Total</span><span>${fmt(total)}</span></div>`;
+  tip.style.left = Math.min(e.clientX+12, window.innerWidth-320)+'px';
+  tip.style.top = Math.min(e.clientY+12, window.innerHeight-400)+'px';
+  tip.classList.add('visible');
+}
+
+function hideDayTooltip() {
+  document.getElementById('dayTooltip').classList.remove('visible');
+}
+
+function showDayModal(dateStr) {
+  const items = txns.filter(x=>x.date===dateStr).sort((a,b)=>b.amt-a.amt);
+  const total = items.reduce((s,x)=>s+x.amt,0);
+  const content = `<div style="font-weight:700;color:var(--head);margin-bottom:10px;font-size:1rem">${fmtDate(dateStr)}</div>` +
+    `<div class="table-wrap"><table><thead><tr><th>Item</th><th>Category</th><th>Amount</th></tr></thead><tbody>` +
+    items.map(x=>{const c=COLORS[x.cat]||'#64748b';return `<tr><td>${x.desc}</td><td><span class="cat-pill" style="background:${c}22;color:${c}">${x.cat}</span></td><td class="amount">${fmt(x.amt)}</td></tr>`;}).join('') +
+    `</tbody></table></div><div style="text-align:right;margin-top:10px;font-weight:700;color:var(--head)">Total: ${fmt(total)}</div>`;
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px';
+  modal.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto">
+    ${content}
+    <button onclick="this.closest('div[style]').remove()" style="margin-top:16px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer">Close</button>
+  </div>`;
+  modal.addEventListener('click', e => { if(e.target===modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// CSV EXPORT
+// ─────────────────────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['Date','Description','Category','Food Sub-type','Recurring','Amount (₹)']];
+  txns.sort((a,b)=>a.date>b.date?1:-1).forEach(x=>{
+    rows.push([x.date, `"${x.desc}"`, x.cat, x.foodSub||'', x.recurring?'Yes':'No', x.amt]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'expenses_jan_mar_2026.csv';
+  a.click();
+}
+
+// ─────────────────────────────────────────────────────────────────
+// THEME
+// ─────────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark?'light':'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙 Dark Mode' : '☀ Light Mode';
+  setTimeout(()=>{ renderAll(); },50);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderPageContent(name);
+}
+
+function renderPageContent(name) {
+  if (name==='overview') { renderMonthlyBar();renderDonut();renderRecurringPie();renderDOW();renderHeatmap();renderTopDays();renderCatHbar();renderVendors(); }
+  if (name==='trends') { renderDailyLine();renderCumulative();renderCatBar(); }
+  if (name==='food') { renderFood(); }
+  if (name==='budget') { renderCatBudgetInputs();renderBudget(); }
+  if (name==='transactions') { renderCatFilters();renderTxnTable(); }
+  if (name==='insights') { renderInsights(); }
+}
+
+function setMonth(m, btn, skipTabSwitch) {
+  activeMonth = m;
+  document.querySelectorAll('.filters .filter-btn').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const btns = document.querySelectorAll('.filters .filter-btn');
+    btns.forEach(b=>{ if(b.textContent.trim()===(m==='all'?'All':m)) b.classList.add('active'); });
+  }
+  renderKPIs();
+  const activePage = document.querySelector('.page.active');
+  if (activePage) renderPageContent(activePage.id.replace('page-',''));
+}
+
+// ─────────────────────────────────────────────────────────────────
+// FORMATTERS
+// ─────────────────────────────────────────────────────────────────
+function fmt(n) { return '₹'+Math.round(n).toLocaleString('en-IN'); }
+function pct(a,b) { return b?((a/b)*100).toFixed(1)+'%':'0%'; }
+function fmtDate(d) { return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'2-digit'}); }
+function fmtDateShort(d) { return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+
+// ─────────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────────
+renderKPIs();
+renderPageContent('overview');
+</script>
+</body>
+</html>
